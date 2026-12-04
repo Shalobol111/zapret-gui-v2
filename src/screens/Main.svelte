@@ -1,6 +1,7 @@
 <script lang="ts">
   import Button from "../components/Button.svelte";
   import LogCard from "../components/LogCard.svelte";
+  import VpnSummary from "../components/VpnSummary.svelte";
   import PageHeader from "../components/PageHeader.svelte";
   import PowerButton from "../components/PowerButton.svelte";
   import Segmented from "../components/Segmented.svelte";
@@ -53,7 +54,7 @@
 
   function togglePower() {
     if (!selected) return;
-    // Служба указывает на удалённый winws — запуск бесполезен, предлагаем переустановку.
+    // Служба указывает на удалённый winws.exe — запуск бесполезен, предлагаем переустановку.
     if (svcInstalled && svc?.missingExe && svc.state !== "running") {
       install();
       return;
@@ -232,7 +233,7 @@
     if (!svcInstalled) return "Без службы обход выключится после перезагрузки.";
     if (svc?.stopPending) return "Служба зависла при остановке — возможен конфликт с другим обходом.";
     if (svc?.missingExe)
-      return `Служба ссылается на winws, которого больше нет (папку zapret переместили или удалили) — переустановите её.`;
+      return "Файл ядра Zapret, указанный в службе, не найден. Выберите папку текущей сборки и переустановите службу.";
     if (svc?.outdatedArgs) return "Служба установлена из другой папки или со старыми параметрами — переустановите её.";
     return `Установлена со стратегией «${svc?.strategy ?? "?"}». Обход запускается вместе с Windows.`;
   });
@@ -351,6 +352,7 @@
   </section>
 </div>
 
+<VpnSummary />
 <LogCard />
 
 <style>
