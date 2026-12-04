@@ -1,0 +1,24 @@
+name: Publish portable 2.2.0
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-220.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 824595810be9f5e03de84b425a6a8340f7e4b73c
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/check-version.mjs
+          sha256sum ZapretGUI.exe > SHA256SUMS.txt
+          echo 'Поддержка Flowseal 2.0.0 и прежнего ядра winws. В этом выпуске доступна портативная версия для Windows x64.' > notes
+          echo >> notes
+          cat RELEASE_NOTES.md >> notes
+          gh release create v2.2.0 --target 824595810be9f5e03de84b425a6a8340f7e4b73c --title 'ZapretGUI v2.2.0' --notes-file notes ZapretGUI.exe SHA256SUMS.txt
