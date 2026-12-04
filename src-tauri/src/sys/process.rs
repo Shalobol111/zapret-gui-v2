@@ -146,3 +146,14 @@ pub fn kill_pid(pid: u32) -> bool {
         sys.process(pid).is_some_and(|p| p.kill())
     })
 }
+
+pub const ENGINES: &[&str] = &["winws.exe", "winws2.exe"];
+pub fn engines() -> Vec<ProcInfo> {
+    find_any(ENGINES)
+}
+pub fn engine_running() -> bool {
+    !engines().is_empty()
+}
+pub fn stop_engines() -> usize {
+    pids_by_name(ENGINES).into_iter().filter(|(pid, _)| kill_pid(*pid)).count()
+}

@@ -348,10 +348,8 @@ pub fn current_strategy(st: &AppState, root: &std::path::Path) -> Option<String>
         return svc.strategy;
     }
     let gui = st.runner.lock().unwrap().strategy.clone();
-    gui.or_else(|| {
-        crate::sys::process::find("winws.exe").first().and_then(|p| crate::zapret::match_strategy(root, &p.args))
-    })
-    .or_else(|| st.settings.lock().unwrap().get().last_strategy.clone())
+    gui.or_else(|| crate::sys::process::engines().first().and_then(|p| crate::zapret::match_strategy(root, &p.args)))
+        .or_else(|| st.settings.lock().unwrap().get().last_strategy.clone())
 }
 
 /// Окно спрятано в трей (вызывает интерфейс) — один раз показать подсказку.
@@ -720,7 +718,7 @@ pub async fn site_compare(app: AppHandle, domain: String) -> Res<site::Probe> {
         let domain = site::normalize(&domain)?;
         let curl = tests::curl::curl_path().ok_or("Не найден curl.exe")?;
         let paused = tests::prepare(&a, &root, Kind::Custom);
-        crate::sys::process::kill_all("winws.exe");
+        crate::sys::process::stop_engines();
         std::thread::sleep(std::time::Duration::from_millis(500));
         let probe = site::probe(&curl, &domain);
         tests::restore(&a, &root, paused);
@@ -839,8 +837,7 @@ pub async fn discord_step(app: AppHandle, step: discord::Step, ids: Vec<String>)
                     started = Some(name);
                 }
                 // Командной строки может не быть (нет доступа к процессу) — тогда аргументы из файла стратегии.
-                let running =
-                    crate::sys::process::find("winws.exe").into_iter().map(|p| p.args).find(|a| !a.is_empty());
+                let running = crate::sys::process::engines().into_iter().map(|p| p.args).find(|a| !a.is_empty());
                 let args = running.or_else(|| {
                     current_strategy(st, &root)
                         .and_then(|n| crate::zapret::strategy_args(&root, &n).ok())
@@ -848,7 +845,7 @@ pub async fn discord_step(app: AppHandle, step: discord::Step, ids: Vec<String>)
                 });
                 let Some(args) = args else {
                     return Ok(StepResult::new(Level::Info, "не удалось проверить")
-                        .detail("Не удалось прочитать параметры winws.exe и определить стратегию"));
+                        .detail("Не удалось прочитать параметры winws и определить стратегию"));
                 };
                 let missing = discord::missing_voice_ports(&args);
                 let on = match &started {

@@ -1,4 +1,4 @@
-//! Ручной запуск обхода: winws.exe с аргументами из стратегии, без консоли.
+//! Ручной запуск обхода: winws с аргументами из стратегии, без консоли.
 
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read};
@@ -25,7 +25,7 @@ pub struct Runner {
     pub strategy: Option<String>,
     pub started_at: Option<u64>,
     child: Option<Child>,
-    /// PID winws.exe (при запуске через .bat — найденный после старта).
+    /// PID winws (при запуске через .bat — найденный после старта).
     pub pid: Option<u32>,
 }
 
@@ -80,12 +80,12 @@ impl Runner {
         let pid = self.pid;
         let dead = match (&mut self.child, pid) {
             (Some(child), _) => matches!(child.try_wait(), Ok(Some(_))),
-            (None, Some(pid)) => !process::find("winws.exe").iter().any(|p| p.pid == pid),
+            (None, Some(pid)) => !process::engines().iter().any(|p| p.pid == pid),
             _ => false,
         };
         if dead {
             let name = self.strategy.clone().unwrap_or_default();
-            journal::err(format!("winws.exe неожиданно завершился (стратегия «{name}»)"));
+            journal::err(format!("winws неожиданно завершился (стратегия «{name}»)"));
             self.clear();
         }
         dead
@@ -120,9 +120,9 @@ fn start_inner(runner: &Mutex<Runner>, root: &Path, name: &str) -> Result<(), St
             Err(e) => journal::warn(format!("Не удалось включить TCP timestamps: {e}")),
         }
     }
-    let killed = process::kill_all("winws.exe");
+    let killed = process::stop_engines();
     if killed > 0 {
-        journal::info("Остановлен ранее запущенный winws.exe");
+        journal::info("Остановлен ранее запущенный winws");
         thread::sleep(Duration::from_millis(500));
     }
 
@@ -151,15 +151,15 @@ fn start_inner(runner: &Mutex<Runner>, root: &Path, name: &str) -> Result<(), St
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
                 .spawn()
-                .map_err(|e| format!("winws.exe не запустился: {e}"))?;
+                .map_err(|e| format!("winws не запустился: {e}"))?;
             pipe_reader(child.stdout.take().unwrap(), tail.clone());
             pipe_reader(child.stderr.take().unwrap(), tail.clone());
             let pid = child.id();
-            journal::info(format!("winws.exe запущен (PID {pid})"));
+            journal::info(format!("winws запущен (PID {pid})"));
             (Some(child), Some(pid))
         }
         Err(e) => {
-            // Запасной путь: сам .bat (он вызовет service.bat и `start /min winws.exe`).
+            // Запасной путь: сам .bat (он вызовет service.bat и `start /min winws`).
             journal::warn(format!("Стратегия «{name}» запущена через .bat: {e}"));
             cmd::hidden("cmd")
                 .arg("/d")
@@ -171,7 +171,7 @@ fn start_inner(runner: &Mutex<Runner>, root: &Path, name: &str) -> Result<(), St
                 .map_err(|e| format!("не удалось запустить .bat: {e}"))?;
             let t0 = Instant::now();
             let pid = loop {
-                if let Some(p) = process::find("winws.exe").first() {
+                if let Some(p) = process::engines().first() {
                     break Some(p.pid);
                 }
                 if t0.elapsed() > Duration::from_secs(5) {
@@ -194,7 +194,7 @@ fn start_inner(runner: &Mutex<Runner>, root: &Path, name: &str) -> Result<(), St
     let r = &mut *guard;
     let alive = match (&mut r.child, r.pid) {
         (Some(c), _) => matches!(c.try_wait(), Ok(None)),
-        (None, Some(pid)) => process::find("winws.exe").iter().any(|p| p.pid == pid),
+        (None, Some(pid)) => process::engines().iter().any(|p| p.pid == pid),
         (None, None) => false,
     };
     if !alive {
@@ -202,7 +202,7 @@ fn start_inner(runner: &Mutex<Runner>, root: &Path, name: &str) -> Result<(), St
         r.child = None;
         r.pid = None;
         let detail = if lines.is_empty() { String::new() } else { format!(": {}", lines.join(" · ")) };
-        return Err(format!("winws.exe завершился сразу после запуска{detail}"));
+        return Err(format!("winws завершился сразу после запуска{detail}"));
     }
     r.phase = Phase::Running;
     r.started_at = Some(now_ms());
@@ -226,7 +226,7 @@ pub fn spawn_quiet(root: &Path, name: &str) -> Result<Option<Child>, String> {
                 .stderr(Stdio::null())
                 .spawn()
                 .map(Some)
-                .map_err(|e| format!("winws.exe не запустился: {e}"))
+                .map_err(|e| format!("winws не запустился: {e}"))
         }
         Err(_) => cmd::hidden("cmd")
             .arg("/d")
@@ -240,7 +240,7 @@ pub fn spawn_quiet(root: &Path, name: &str) -> Result<Option<Child>, String> {
     }
 }
 
-/// Остановка ручного обхода (и любых winws.exe, если служба не работает).
+/// Остановка ручного обхода (и любых winws, если служба не работает).
 pub fn stop(runner: &Mutex<Runner>) -> Result<(), String> {
     let child = {
         let mut r = runner.lock().unwrap();
@@ -251,15 +251,15 @@ pub fn stop(runner: &Mutex<Runner>) -> Result<(), String> {
         let _ = c.kill();
         let _ = c.wait();
     }
-    process::kill_all("winws.exe");
+    process::stop_engines();
     let t0 = Instant::now();
-    while process::exists("winws.exe") && t0.elapsed() < Duration::from_secs(3) {
+    while process::engine_running() && t0.elapsed() < Duration::from_secs(3) {
         thread::sleep(Duration::from_millis(150));
     }
-    let still = process::exists("winws.exe");
+    let still = process::engine_running();
     runner.lock().unwrap().clear();
     if still {
-        return Err("winws.exe не завершился — возможно, его держит служба или другой обход".into());
+        return Err("winws не завершился — возможно, его держит служба или другой обход".into());
     }
     journal::info("Обход остановлен");
     Ok(())

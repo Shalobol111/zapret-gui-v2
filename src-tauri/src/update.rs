@@ -131,7 +131,7 @@ fn replace_files(app: &AppHandle, root: &Path, src: &Path) -> Result<String, Str
     for name in ["zapret", "WinDivert", "WinDivert14"] {
         let _ = scm::stop(name, Duration::from_secs(10));
     }
-    process::kill_all("winws.exe");
+    process::stop_engines();
     std::thread::sleep(Duration::from_secs(1)); // даём системе закрыть файлы
 
     stage(app, "Замена файлов", None);

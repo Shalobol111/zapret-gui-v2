@@ -145,7 +145,7 @@ fn spawn(app: &AppHandle, strategy: Option<String>) {
             st.require_idle()?;
             let root = st.require_root()?;
             let svc = service::status(Some(&root));
-            let running = st.runner.lock().unwrap().is_active() || crate::sys::process::exists("winws.exe");
+            let running = st.runner.lock().unwrap().is_active() || crate::sys::process::engine_running();
             match strategy {
                 Some(name) => {
                     let _ = st.settings.lock().unwrap().patch(&json!({ "lastStrategy": name }));

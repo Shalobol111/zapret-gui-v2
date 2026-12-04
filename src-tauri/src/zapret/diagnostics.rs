@@ -156,7 +156,7 @@ const CONFLICTING: [&str; 4] = ["GoodbyeDPI", "discordfix_zapret", "winws1", "wi
 fn check_windivert() -> Item {
     let found: Vec<&str> = CONFLICTING.iter().copied().filter(|n| scm::state(n) != scm::State::NotInstalled).collect();
     let windivert = scm::state("WinDivert");
-    let orphan = !process::exists("winws.exe") && matches!(windivert, scm::State::Running | scm::State::StopPending);
+    let orphan = !process::engine_running() && matches!(windivert, scm::State::Running | scm::State::StopPending);
     let title = "Конфликт WinDivert";
     if !found.is_empty() {
         return item("windivert", title, Level::Err, format!("найдено: {}", found.join(", ")))
@@ -165,7 +165,7 @@ fn check_windivert() -> Item {
     }
     if orphan {
         return item("windivert", title, Level::Warn, "висит без winws")
-            .detail("Служба WinDivert работает, а winws.exe — нет. Обычно её оставил другой обход")
+            .detail("Служба WinDivert работает, а winws — нет. Обычно её оставил другой обход")
             .fix(Fix::RemoveConflicts);
     }
     if service::status(None).stop_pending {
@@ -286,7 +286,7 @@ fn apply(fix: Fix) -> Result<String, String> {
                     removed.push(name);
                 }
             }
-            if !process::exists("winws.exe") || !removed.is_empty() {
+            if !process::engine_running() || !removed.is_empty() {
                 for drv in ["WinDivert", "WinDivert14"] {
                     let _ = scm::stop(drv, Duration::from_secs(5));
                     let _ = scm::remove(drv);

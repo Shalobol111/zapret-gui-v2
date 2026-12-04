@@ -269,7 +269,7 @@ mod tests {
         }
         let curl = curl::curl_path().expect("curl.exe");
         println!("не открываются: {:?}", failing_sites(&curl));
-        if let Some(p) = process::find("winws.exe").first() {
+        if let Some(p) = process::engines().first() {
             println!("winws: аргументов {}, нет голосовых портов: {:?}", p.args.len(), missing_voice_ports(&p.args));
         }
     }

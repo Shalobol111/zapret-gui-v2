@@ -30,7 +30,7 @@ use sys::theme;
 fn start_bypass_on_launch(st: &AppState, info: &zapret::layout::ZapretInfo, last: Option<&str>) {
     let Some(root) = info.path.as_deref().map(std::path::Path::new) else { return };
     if zapret::service::status(Some(root)).state != zapret::service::State::NotInstalled
-        || sys::process::exists("winws.exe")
+        || sys::process::engine_running()
     {
         return;
     }

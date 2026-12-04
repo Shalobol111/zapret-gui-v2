@@ -47,9 +47,10 @@ pub fn parse_file(path: &Path, vars: &Vars) -> Result<Vec<String>, ParseError> {
 
 pub fn parse_text(text: &str, vars: &Vars) -> Result<Vec<String>, ParseError> {
     let line = winws_line(text)?;
-    let lower = line.to_lowercase();
-    let idx = lower.find("winws.exe").ok_or(ParseError::NoWinws)?;
-    let mut tail = &line[idx + "winws.exe".len()..];
+    let lower = line.to_ascii_lowercase();
+    let exe = if lower.contains("winws2.exe") { "winws2.exe" } else { "winws.exe" };
+    let idx = lower.find(exe).ok_or(ParseError::NoWinws)?;
+    let mut tail = &line[idx + exe.len()..];
     // Закрывающая кавычка пути "%BIN%winws.exe"
     if let Some(rest) = tail.strip_prefix('"') {
         tail = rest;
@@ -72,7 +73,9 @@ fn winws_line(text: &str) -> Result<String, ParseError> {
     let hits: Vec<usize> = lines
         .iter()
         .enumerate()
-        .filter(|(_, l)| !is_comment(l) && l.to_lowercase().contains("winws.exe"))
+        .filter(|(_, l)| {
+            !is_comment(l) && crate::sys::process::ENGINES.iter().any(|exe| l.to_ascii_lowercase().contains(exe))
+        })
         .map(|(i, _)| i)
         .collect();
     let start = match hits.as_slice() {
@@ -83,6 +86,9 @@ fn winws_line(text: &str) -> Result<String, ParseError> {
     let mut out = String::new();
     for l in &lines[start..] {
         let t = l.trim_end();
+        if t.is_empty() {
+            continue;
+        }
         if let Some(body) = t.strip_suffix('^') {
             out.push_str(body);
             out.push(' ');
@@ -94,12 +100,26 @@ fn winws_line(text: &str) -> Result<String, ParseError> {
     Ok(out)
 }
 
+/// Flowseal 2.0.0 service.bat modes, without executing batch commands.
+fn youtube_ws(vars: &Vars, root: &str) -> (String, String) {
+    let config = std::fs::read_to_string(vars.root.join("utils/youtube_ws.enabled"))
+        .unwrap_or_else(|_| "mode=ws-disorder".into())
+        .to_ascii_lowercase();
+    let (actions,extra)=match config.lines().rev().find_map(|l|l.strip_prefix("mode=")).unwrap_or("") {
+"ws-fake" => ("--lua-desync=fake:blob=gz:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=5 --lua-desync=multidisorder:pos=1,midsld:ip_id=zero","--blob=gz:0x00000000"),
+"ws-disorder" => ("--lua-desync=multidisorder:pos=1,midsld-1:ip_id=zero",""),
+"ws-disorder2" => ("--lua-desync=multidisorder:pos=1,sld+2,midsld+2,endhost-3:ip_id=zero",""),
+ _=>return Default::default(),};
+    (format!(r#"--wf-tcp-empty=1 --ipcache-hostname=1 --lua-init=@"{root}lua\wssize-compensate.lua" --lua-init=@"{root}lua\wssize-retry.lua" {extra}"#),format!("--name=GooglevideoWS --filter-tcp=443 --hostlist-domains=googlevideo.com --payload=all --in-range=-s1 --lua-desync=wssize_first_retry --lua-desync=wssize_compensate --in-range=x --lua-desync=wssize:wsize=1:scale=1 --payload=tls_client_hello {actions} --new"))
+}
+
 fn expand(s: &str, vars: &Vars) -> Result<String, ParseError> {
     let mut root = vars.root.display().to_string();
     if !root.ends_with('\\') {
         root.push('\\');
     }
     let mut out = String::with_capacity(s.len() * 2);
+    let mut ws = None;
     let mut rest = s;
     while let Some(pos) = rest.find('%') {
         out.push_str(&rest[..pos]);
@@ -117,6 +137,9 @@ fn expand(s: &str, vars: &Vars) -> Result<String, ParseError> {
         let end = after.find('%').ok_or_else(|| ParseError::UnknownVariable(after.chars().take(24).collect()))?;
         let name = &after[..end];
         let value = match name.to_ascii_lowercase().as_str() {
+            "lua" => format!("{root}lua\\"),
+            "youtubewsoptions" => ws.get_or_insert_with(|| youtube_ws(vars, &root)).0.clone(),
+            "youtubewsprofile" => ws.get_or_insert_with(|| youtube_ws(vars, &root)).1.clone(),
             "bin" => format!("{root}bin\\"),
             "lists" => format!("{root}lists\\"),
             "gamefiltertcp" => vars.game_tcp.clone(),
@@ -179,6 +202,18 @@ mod tests {
 
     fn fixtures() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/flowseal-1.10.3")
+    }
+
+    #[test]
+    fn flowseal2_continuations() {
+        let args = parse_text(
+            "winws2.exe %YoutubeWSOptions% ^\n\n--lua-init=@\"%LUA%blobs.lua\" ^\n%YoutubeWSProfile% --last",
+            &vars("12", "12"),
+        )
+        .unwrap();
+        assert!(args.iter().any(|a| a.ends_with("lua\\blobs.lua")));
+        assert!(args.iter().any(|a| a == "--name=GooglevideoWS"));
+        assert_eq!(args.last().unwrap(), "--last");
     }
 
     fn vars(tcp: &str, udp: &str) -> Vars {

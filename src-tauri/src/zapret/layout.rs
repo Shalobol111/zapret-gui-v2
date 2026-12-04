@@ -20,7 +20,12 @@ impl Layout {
         self.root.join("bin")
     }
     pub fn winws(&self) -> PathBuf {
-        self.bin().join("winws.exe")
+        let v2 = self.bin().join("winws2.exe");
+        match read_version(&self.service_bat()).and_then(|v| v.split('.').next()?.parse::<u32>().ok()) {
+            Some(2..) => v2,
+            None if v2.is_file() => v2,
+            _ => self.bin().join("winws.exe"),
+        }
     }
     pub fn service_bat(&self) -> PathBuf {
         self.root.join("service.bat")
@@ -74,7 +79,7 @@ pub fn inspect(path: &Path, parse_ok: impl Fn(&Strategy) -> bool) -> ZapretInfo 
         return info;
     }
     if !layout.winws().is_file() {
-        info.error = Some("Нет bin\\winws.exe — проверьте карантин антивируса".into());
+        info.error = Some("В bin отсутствует ядро Zapret — проверьте карантин антивируса".into());
         return info;
     }
     let strategies = strategy::list(path);
@@ -103,7 +108,7 @@ pub fn read_version(service_bat: &Path) -> Option<String> {
 }
 
 fn looks_like_zapret(dir: &Path) -> bool {
-    dir.join("service.bat").is_file() && dir.join("bin").join("winws.exe").is_file()
+    dir.join("service.bat").is_file() && Layout::new(dir).winws().is_file()
 }
 
 /// Ищет установленные сборки в типичных местах (глубина 2).

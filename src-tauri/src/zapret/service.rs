@@ -35,7 +35,7 @@ pub struct Status {
     pub outdated_args: bool,
     /// STOP_PENDING — по service.bat это признак конфликта с другим обходом.
     pub stop_pending: bool,
-    /// winws.exe из binPath не существует (папку zapret переместили или удалили) —
+    /// winws из binPath не существует (папку zapret переместили или удалили) —
     /// служба не запустится, нужна переустановка.
     pub missing_exe: bool,
 }
@@ -80,7 +80,7 @@ pub fn install(root: &Path, name: &str) -> Result<(), String> {
     }
     scm::remove(NAME)?;
     // Служба могла держать winws — дожидаемся, пока он закроется.
-    process::kill_all("winws.exe");
+    process::stop_engines();
     let winws = super::layout::Layout::new(root).winws();
     scm::create_and_start(NAME, "zapret", DESCRIPTION, &winws, &args)?;
     let key = RegKey::predef(HKEY_LOCAL_MACHINE)
@@ -90,12 +90,12 @@ pub fn install(root: &Path, name: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// «Удалить службы» из service.bat: zapret, winws.exe, WinDivert и WinDivert14.
+/// «Удалить службы» из service.bat: zapret, winws, WinDivert и WinDivert14.
 pub fn remove_all() -> Result<(), String> {
     scm::remove(NAME)?;
-    let killed = process::kill_all("winws.exe");
+    let killed = process::stop_engines();
     if killed > 0 {
-        journal::info(format!("Завершено процессов winws.exe: {killed}"));
+        journal::info(format!("Завершено процессов winws: {killed}"));
     }
     for drv in ["WinDivert", "WinDivert14"] {
         if let Err(e) = scm::remove(drv) {

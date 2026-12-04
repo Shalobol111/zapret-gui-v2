@@ -83,7 +83,7 @@ pub fn compute(state: &AppState) -> Status {
     });
 
     let svc = service::status(root.as_deref());
-    let procs = process::find_cached(&["winws.exe"]);
+    let procs = process::find_cached(crate::sys::process::ENGINES);
     let mut runner = state.runner.lock().unwrap();
     runner.reap();
 
@@ -177,8 +177,8 @@ fn notify_unexpected_stop(app: &AppHandle, prev: &Status, now: &Status) {
     let what = match (prev.bypass.source, prev.bypass.strategy.as_deref()) {
         (Some(Source::Service), Some(s)) => format!("Служба zapret («{s}») остановилась."),
         (Some(Source::Service), None) => "Служба zapret остановилась.".to_string(),
-        (_, Some(s)) => format!("Стратегия «{s}» перестала работать: winws.exe завершился."),
-        (_, None) => "winws.exe завершился.".to_string(),
+        (_, Some(s)) => format!("Стратегия «{s}» перестала работать: winws завершился."),
+        (_, None) => "winws завершился.".to_string(),
     };
     crate::journal::warn(format!("Обход неожиданно остановился. {what}"));
     crate::notify::show(
@@ -239,11 +239,11 @@ mod bench {
         time("inspect (все стратегии, раз в 5 с)", 5, &mut || {
             let _ = crate::state::inspect(&root);
         });
-        time("process::find(winws.exe) — свежий снимок", 20, &mut || {
-            let _ = crate::sys::process::find("winws.exe");
+        time("process::find(winws) — свежий снимок", 20, &mut || {
+            let _ = crate::sys::process::engines();
         });
-        time("process::find_cached(winws.exe) — монитор", 20, &mut || {
-            let _ = crate::sys::process::find_cached(&["winws.exe"]);
+        time("process::find_cached(winws) — монитор", 20, &mut || {
+            let _ = crate::sys::process::find_cached(crate::sys::process::ENGINES);
         });
         time("tgproxy::status", 20, &mut || {
             let _ = crate::tgproxy::status(&Default::default());
