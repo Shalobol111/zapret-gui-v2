@@ -1,0 +1,39 @@
+name: Setup 2.2.0
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/setup220.yml]
+permissions:
+  contents: write
+jobs:
+  setup:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 824595810be9f5e03de84b425a6a8340f7e4b73c
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: |
+          mkdir src-tauri/target/release
+          cp ZapretGUI.exe src-tauri/target/release/zapret-gui.exe
+          npx tauri bundle --bundles nsis
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $s = (Get-Item src-tauri/target/release/bundle/nsis/*.exe).FullName
+          7z x $s -ounpacked -y
+          $app = Get-ChildItem unpacked -Recurse -Filter zapret-gui.exe
+          if (!$app -or $app.VersionInfo.ProductVersion -ne '2.2.0') { throw 'Version mismatch' }
+          gh release download v2.2.0 -p SHA256SUMS.txt
+          if (!(Select-String SHA256SUMS.txt -Pattern (Get-FileHash ZapretGUI.exe).Hash)) { throw 'Portable mismatch' }
+          "$((Get-FileHash $s).Hash.ToLower())  $(Split-Path $s -Leaf)" | Add-Content SHA256SUMS.txt
+          gh release upload v2.2.0 $s
+          gh release upload v2.2.0 SHA256SUMS.txt --clobber
+          $notes = (gh release view v2.2.0 --json body | ConvertFrom-Json).body
+          $notes.Replace('доступна портативная версия','доступны установщик и портативная версия') | Set-Content notes.txt
+          gh release edit v2.2.0 --notes-file notes.txt
