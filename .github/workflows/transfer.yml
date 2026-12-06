@@ -1,0 +1,23 @@
+name: Transfer
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/transfer.yml]
+permissions:
+  contents: write
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 69c3446098b97f789c093b0b94a86da56915d3ee
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v2.2.1 -R Shalobol111/ZapretGUI -D assets
+          cd assets
+          sha256sum -c SHA256SUMS.txt
+          cmp ZapretGUI.exe ../ZapretGUI.exe
+          gh release create v2.2.1 -R Shalobol111/zapret-gui-v2 --target 69c3446098b97f789c093b0b94a86da56915d3ee --latest --title 'ZapretGUI v2.2.1' --notes-file ../RELEASE_NOTES.md ZapretGUI.exe ZapretGUI_2.2.1_x64-setup.exe SHA256SUMS.txt
