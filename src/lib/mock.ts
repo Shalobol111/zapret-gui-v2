@@ -54,7 +54,7 @@ const started = Date.now() - (42 * 60 + 17) * 1000;
 
 const status: Status = {
   zapret: settings.zapretPath
-    ? { path: settings.zapretPath, valid: true, error: null, warning: null, version: "1.10.3", strategies: STRATEGIES, empty: false }
+    ? { path: settings.zapretPath, valid: true, error: null, warning: null, version: params.has("ws") ? "2.0.0" : "1.10.3", strategies: STRATEGIES, empty: false }
     : { path: null, valid: false, error: null, warning: null, version: null, strategies: [], empty: false },
   bypass:
     mode === "off"
@@ -71,14 +71,14 @@ const status: Status = {
       ? { state: "running", strategy: "general (ALT2)", outdatedArgs: false, stopPending: false, missingExe: false }
       : { state: "not_installed", strategy: null, outdatedArgs: false, stopPending: false, missingExe: false },
   filters: settings.zapretPath
-    ? { ipset: "any", game: "off", tcpPorts: "1024-65535", udpPorts: "1024-65535", backupExists: true }
+    ? { youtubeWs: params.has("ws") ? "ws-disorder" : null, ipset: "any", game: "off", tcpPorts: "1024-65535", udpPorts: "1024-65535", backupExists: true }
     : null,
   isAdmin: params.get("admin") !== "0",
   testsRunning: false,
   update:
     params.get("update") === "available"
       ? { state: "available", latest: "1.10.4", error: null, stage: null, progress: null }
-      : { state: "current", latest: "1.10.3", error: null, stage: null, progress: null },
+      : { state: "current", latest: params.has("ws") ? "2.0.0" : "1.10.3", error: null, stage: null, progress: null },
   autopilot: mockAutopilot(params.get("ap")),
   telegram: mockTelegram(params.get("tg")),
   appUpdate: mockAppUpdate(params.get("au")),
@@ -136,7 +136,7 @@ function mockVpnStatusSub() {
 const vpnView = () => ({ store: vpnStore, presets: VPN_PRESETS, pings: vpnPings });
 
 function releaseNotes() {
-  return `## ZapretGUI 2.1.0
+  return `## ZapretGUI 2.2.2
 
 ### Что нового
 - **Telegram** — обход блокировки Telegram через [TgWsProxy](https://github.com/Flowseal/tg-ws-proxy): подключение одной кнопкой.
@@ -149,7 +149,7 @@ function mockAppUpdate(au: string | null): Status["appUpdate"] {
   const base = { state: "idle" as Status["appUpdate"]["state"], current: appVersion, latest: null as string | null, notes: null as string | null,
     url: null as string | null, progress: null as number | null, error: null as string | null, portable: params.get("portable") === "1" };
   if (au === "available")
-    return { ...base, state: "available", latest: "2.1.0", notes: releaseNotes(), url: "https://github.com/Shalobol111/zapret-gui-v2/releases/tag/v2.1.0" };
+    return { ...base, state: "available", latest: "2.2.2", notes: releaseNotes(), url: "https://github.com/Shalobol111/ZapretGUI/releases" };
   if (au === "current") return { ...base, state: "current" };
   if (au === "error") return { ...base, state: "error", error: "сервер не отвечает (таймаут)" };
   return base;
@@ -423,7 +423,7 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
           const empty = path.toLowerCase().includes("empty");
           return { path, valid: false, error: empty ? "Папка пуста — в ней нет zapret" : "В папке нет service.bat — это не сборка zapret", warning: null, version: null, strategies: [], empty };
         }
-        const info = { path, valid: true, error: null, warning: null, version: "1.10.3", strategies: STRATEGIES, empty: false };
+        const info = { path, valid: true, error: null, warning: null, version: params.has("ws") ? "2.0.0" : "1.10.3", strategies: STRATEGIES, empty: false };
         if (cmd === "zapret_set_path") {
           settings.zapretPath = path;
           status.zapret = info;
@@ -479,6 +479,10 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       case "ipset_set":
         status.filters!.ipset = args.mode as never;
         log("info", `IPSet → ${args.mode}`);
+        changed();
+        return;
+      case "youtube_ws_set":
+        status.filters!.youtubeWs = String(args.mode);
         changed();
         return;
       case "game_set":
@@ -579,10 +583,10 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
         await simulateUpdate(status.update.latest ?? "1.10.4");
         return `zapret обновлён до версии ${status.zapret.version}`;
       case "zapret_download": {
-        await simulateUpdate("1.10.3");
+        await simulateUpdate(params.has("ws") ? "2.0.0" : "1.10.3");
         const path = String(args.dest);
         settings.zapretPath = path;
-        status.zapret = { path, valid: true, error: null, warning: null, version: "1.10.3", strategies: STRATEGIES, empty: false };
+        status.zapret = { path, valid: true, error: null, warning: null, version: params.has("ws") ? "2.0.0" : "1.10.3", strategies: STRATEGIES, empty: false };
         status.filters = { ipset: "any", game: "off", tcpPorts: "1024-65535", udpPorts: "1024-65535", backupExists: true };
         changed();
         return `zapret 1.10.3 установлен в ${path}`;

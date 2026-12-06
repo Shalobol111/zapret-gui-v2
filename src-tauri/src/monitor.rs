@@ -45,6 +45,7 @@ pub struct Bypass {
 pub struct Filters {
     pub ipset: filters::IpsetMode,
     pub game: filters::GameMode,
+    pub youtube_ws: Option<String>,
     pub tcp_ports: String,
     pub udp_ports: String,
     pub backup_exists: bool,
@@ -76,6 +77,7 @@ pub fn compute(state: &AppState) -> Status {
         Filters {
             ipset: filters::ipset_mode(r),
             game: g.mode,
+            youtube_ws: filters::supports_ws(r).then(|| filters::ws_mode(r).to_owned()),
             tcp_ports: g.tcp,
             udp_ports: g.udp,
             backup_exists: filters::ipset_backup_exists(r),

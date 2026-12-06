@@ -102,10 +102,7 @@ fn winws_line(text: &str) -> Result<String, ParseError> {
 
 /// Flowseal 2.0.0 service.bat modes, without executing batch commands.
 fn youtube_ws(vars: &Vars, root: &str) -> (String, String) {
-    let config = std::fs::read_to_string(vars.root.join("utils/youtube_ws.enabled"))
-        .unwrap_or_else(|_| "mode=ws-disorder".into())
-        .to_ascii_lowercase();
-    let (actions,extra)=match config.lines().rev().find_map(|l|l.strip_prefix("mode=")).unwrap_or("") {
+    let (actions,extra)=match super::filters::ws_mode(&vars.root) {
 "ws-fake" => ("--lua-desync=fake:blob=gz:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=5 --lua-desync=multidisorder:pos=1,midsld:ip_id=zero","--blob=gz:0x00000000"),
 "ws-disorder" => ("--lua-desync=multidisorder:pos=1,midsld-1:ip_id=zero",""),
 "ws-disorder2" => ("--lua-desync=multidisorder:pos=1,sld+2,midsld+2,endhost-3:ip_id=zero",""),

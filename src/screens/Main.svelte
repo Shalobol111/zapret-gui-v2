@@ -328,6 +328,25 @@
         onchange={setGame}
       />
     </div>
+    {#if st?.filters?.youtubeWs}
+      <div class="line">
+        <label class="lbl" for="youtube-ws">YouTube WS</label>
+        <div class="ws-picker">
+          <Select
+            id="youtube-ws"
+            value={st.filters.youtubeWs}
+            disabled={busy !== null || testing}
+            options={["disabled", "ws-disorder", "ws-disorder2", "ws-fake"].map(value => ({
+              value, label: value === "disabled" ? "Выкл." : value
+            }))}
+            onchange={async (mode) => {
+              if (await run("filter", () => api.youtubeWsSet(mode))) afterFilterChange();
+            }}
+          />
+        </div>
+      </div>
+      <small id="ws-help">По умолчанию используется ws-disorder. Скорость загрузки может снизиться.</small>
+    {/if}
   </section>
 
   <section class="card small svc" aria-labelledby="svc">
@@ -473,6 +492,8 @@
     font-size: 14px;
     font-weight: 600;
   }
+  .ws-picker { flex: 0 1 240px; min-width: 0; }
+  #ws-help { color: var(--dim); }
   .line {
     display: flex;
     align-items: center;

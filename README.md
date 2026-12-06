@@ -1,4 +1,4 @@
-# ZapretGUI 2.2
+# ZapretGUI 2.2.1
 
 Графическая оболочка для сборки [Flowseal/zapret-discord-youtube](https://github.com/Flowseal/zapret-discord-youtube) —
 обхода блокировок Discord и YouTube на Windows.
@@ -6,7 +6,9 @@
 ZapretGUI не заменяет и не модифицирует сам zapret: он запускает те же стратегии `general*.bat`,
 ставит ту же службу и правит те же файлы, что `service.bat`. Обе программы можно использовать по очереди.
 
-![Главная](docs/screenshots/step2/main-on-dark.png)
+Поддерживаются ядра Flowseal 1.x и 2.0.0. Для сборок с YouTube WS на главном экране доступны выключение, ws-disorder (по умолчанию), ws-disorder2 и ws-fake. После смены режима перезапустите стратегию или переустановите службу через приложение. Скриншоты сделаны с демонстрационными данными.
+
+![Главная](docs/screenshots/main-ws.png)
 
 ## Возможности
 
@@ -50,18 +52,20 @@ ZapretGUI не заменяет и не модифицирует сам zapret: 
 
 | Проверка | Списки | Настройки |
 |---|---|---|
-| ![Проверка](docs/screenshots/step3/check-dark.png) | ![Списки](docs/screenshots/step4/lists-dark.png) | ![Настройки](docs/screenshots/step5/settings-full-light.png) |
+| ![Проверка](docs/screenshots/check-221.png) | ![Списки](docs/screenshots/lists-221.png) | ![Настройки](docs/screenshots/settings-221.png) |
 
 ## Требования
 
 - Windows 10 1809+ или Windows 11, 64-бит.
-- Права администратора: без них не работают `winws.exe`, драйвер WinDivert и службы.
+- Права администратора: без них не работают `winws.exe` или `winws2.exe`, драйвер WinDivert и службы.
   Программа сама запрашивает их при запуске (UAC).
 - WebView2 — уже есть в Windows 10/11; установщик поставит его, если нет.
 
 ## Установка
 
-1. Скачайте со страницы релизов один из файлов:
+Начиная с 2.2.1 ZapretGUI проверяет обновления в новом репозитории. Версия 2.2.1 доступна и в прежнем репозитории. В версии 2.2.0 воспользуйтесь встроенным обновлением. Если оно недоступно, обновитесь вручную. Закройте приложение через трей и запустите новый установщик либо замените портативный файл. Обновления самого zapret по-прежнему поступают от Flowseal.
+
+1. Выберите файл на [странице релизов ZapretGUI](https://github.com/Shalobol111/ZapretGUI/releases).
    - `ZapretGUI_X.Y.Z_x64-setup.exe` — установщик (Program Files, ярлык в «Пуске»);
    - `ZapretGUI.exe` — один файл без установки (обновляется на месте).
 2. Сверьте SHA-256 с `SHA256SUMS.txt` из того же релиза.
@@ -103,7 +107,7 @@ ZapretGUI не заменяет и не модифицирует сам zapret: 
 
 Проверки локальной версии 2.2.0 и оставшиеся приёмочные сценарии — [docs/RELEASE_2.2.0.md](docs/RELEASE_2.2.0.md).
 
-**Антивирус ругается на WinDivert или удаляет `winws.exe`.**
+**Антивирус ругается на WinDivert или удаляет `winws.exe` или `winws2.exe`.**
 Это известное поведение для любых сборок zapret (см. README Flowseal). Добавьте папку zapret в исключения.
 Диагностика на экране «Проверка» покажет, если файлов драйвера не хватает.
 
@@ -146,7 +150,7 @@ Secure DNS, VPN, Adguard, Killer или другой обход, держащи�
 Нужны: Rust stable (MSVC), Visual Studio Build Tools (C++), Node.js 22.
 
 ```bash
-npm install
+npm ci
 ```
 
 ```bash
@@ -157,8 +161,9 @@ npm run tauri dev
 релизная сборка всегда запрашивает права. Чтобы dev-версия не трогала рабочие настройки и работала рядом
 с установленной копией:
 
-```bash
-ZAPRETGUI_DATA_DIR=./.dev-data npx tauri dev --config src-tauri/tauri.dev.json
+```powershell
+$env:ZAPRETGUI_DATA_DIR = Join-Path $PWD '.dev-data'
+npx.cmd tauri dev --config src-tauri/tauri.dev.json
 ```
 
 Имитация сбоя для проверки автопилота (релизная сборка, от администратора, при включённом обходе):
@@ -182,7 +187,7 @@ npm run check
 cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test
 ```
 
-Сетевые тесты (GitHub, hosts Flowseal, скачивание релиза) — `cargo test -- --ignored`.
+Пропущенные тесты могут менять службы и настройки сети. Выбирайте их по имени в отдельной тестовой среде.
 
 Сборка `.exe` и установщика:
 
@@ -204,7 +209,7 @@ src-tauri/src/
 src-tauri/tests/fixtures/flowseal-1.10.3/   стратегии Flowseal для тестов парсера
 ```
 
-CI (`.github/workflows`): проверки и сборка на каждый push, релиз по тегу `v*`,
+CI (`.github/workflows`): проверки и сборка на каждый push, черновик релиза по тегу `v*`,
 и раз в неделю — проверка, что стратегии свежего релиза Flowseal по-прежнему разбираются.
 
 ## Благодарности

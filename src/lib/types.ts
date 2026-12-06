@@ -92,6 +92,7 @@ export type GameMode = "off" | "tcp" | "udp" | "tcp-udp";
 export interface Filters {
   ipset: IpsetMode;
   game: GameMode;
+  youtubeWs?: string | null;
   tcpPorts: string;
   udpPorts: string;
   backupExists: boolean;

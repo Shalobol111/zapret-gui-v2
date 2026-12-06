@@ -1,4 +1,4 @@
-//! Обновление самой ZapretGUI с GitHub (Shalobol111/zapret-gui-v2).
+//! Обновление самой ZapretGUI с GitHub (Shalobol111/ZapretGUI).
 //!
 //! Последний релиз берётся из GitHub API; версия — тег без «v» (2.1.0), сравнивается с версией
 //! программы. Установленная копия (рядом лежит uninstall.exe) обновляется установщиком
@@ -21,8 +21,8 @@ use crate::journal;
 use crate::state::AppState;
 use crate::zapret::updater;
 
-pub const REPO: &str = "Shalobol111/zapret-gui-v2";
-pub const RELEASES_URL: &str = "https://github.com/Shalobol111/zapret-gui-v2/releases";
+pub const REPO: &str = "Shalobol111/ZapretGUI";
+pub const RELEASES_URL: &str = "https://github.com/Shalobol111/ZapretGUI/releases";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -432,4 +432,14 @@ mod tests {
         assert!(got.ends_with(b"ZGUI-NEW"), "exe не заменён");
         println!("заменено за {:.1} с (exe был занят ~3 с), скрипт удалил себя", t0.elapsed().as_secs_f32());
     }
+}
+
+#[test]
+fn release_sources_are_separate() {
+    assert_eq!(REPO, "Shalobol111/ZapretGUI");
+    assert_eq!(RELEASES_URL, format!("https://github.com/{REPO}/releases"));
+    assert_eq!(
+        crate::zapret::updater::RELEASES_URL,
+        "https://github.com/Flowseal/zapret-discord-youtube/releases/latest"
+    );
 }

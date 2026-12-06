@@ -270,6 +270,7 @@ pub fn run() {
             commands::service_stop,
             commands::ipset_set,
             commands::game_set,
+            commands::youtube_ws_set,
             commands::hosts_check,
             commands::hosts_apply,
             commands::tests_start,

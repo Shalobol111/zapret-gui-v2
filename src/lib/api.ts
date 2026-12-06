@@ -98,6 +98,7 @@ export const serviceStop = () => call<void>("service_stop");
 
 // ── Фильтры и hosts ────────────────────────────────────────────
 export const ipsetSet = (mode: IpsetMode) => call<void>("ipset_set", { mode });
+export const youtubeWsSet = (mode: string) => call<void>("youtube_ws_set", { mode });
 export const gameSet = (mode: GameMode) => call<void>("game_set", { mode });
 export const hostsCheck = () => call<HostsPlan>("hosts_check");
 export const hostsApply = () => call<void>("hosts_apply");

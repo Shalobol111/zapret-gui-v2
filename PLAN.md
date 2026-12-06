@@ -1,5 +1,7 @@
 # PLAN.md — ZapretGUI 2.0 (Rust + Tauri 2)
 
+Исторический план разработки. Текущие возможности и порядок установки описаны в [README](README.md).
+
 План реализации программы для управления сборкой
 [Flowseal/zapret-discord-youtube](https://github.com/Flowseal/zapret-discord-youtube).
 Внешний вид задают [DESIGN.md](DESIGN.md) и макет
@@ -57,7 +59,7 @@ https://claude.ai/artifact/9LB5De7j8kPWiQT6h2NeMm (`project/Main|Check|Lists|Set
 
 | Вопрос | Решение |
 |---|---|
-| Кодовая база | Новый проект. Из [Shalobol111/zapret-gui](https://github.com/Shalobol111/zapret-gui) переносим идеи и проверенные алгоритмы (обновление zapret, сравнение версий, автозапуск, фильтры), но переписываем их на Rust |
+| Кодовая база | Новый проект. Из версии 1.0.0 переносим идеи и проверенные алгоритмы (обновление zapret, сравнение версий, автозапуск, фильтры), но переписываем их на Rust |
 | Стек | **Tauri 2**: ядро на Rust, интерфейс Svelte 5 + TypeScript + Vite в WebView2 |
 | Управление zapret | **Напрямую из Rust, без `service.bat`**. Аргументы `winws.exe` берём из `general*.bat`, процесс запускаем сами, службу создаём через Service Control Manager. Файлы состояния ведём в тех же форматах, что `service.bat`, так что обе программы видят изменения друг друга |
 | Права | Всегда от администратора (манифест `requireAdministrator`). Автозапуск через Планировщик задач без UAC |
@@ -159,7 +161,7 @@ Killer/Intel/VPN/SmartByte/Check Point в оригинале идёт тольк
 
 ---
 
-## 2. Анализ Shalobol111/zapret-gui (v1.0.0)
+## 2. Анализ предшественника (v1.0.0)
 
 Python 3 + CustomTkinter, один файл `zapret_gui.py` (около 2850 строк), PyInstaller.
 
@@ -1043,7 +1045,7 @@ Telegram Desktop → 127.0.0.1:1443 → WebSocket к серверам Telegram (
 
 ## 16. Обновление самой ZapretGUI (2026-10-24)
 
-Релизы — в [Shalobol111/zapret-gui-v2](https://github.com/Shalobol111/zapret-gui-v2/releases) (адрес зашит в программу).
+Релизы — в [Shalobol111/ZapretGUI](https://github.com/Shalobol111/ZapretGUI/releases) (адрес зашит в программу).
 `src-tauri/src/selfupdate.rs`, своя схема, а не tauri-plugin-updater: тому нужны ключи подписи и latest.json
 в каждом релизе, а релизы выкладываются вручную через сайт.
 

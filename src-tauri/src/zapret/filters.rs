@@ -63,6 +63,29 @@ fn ipset_file(root: &Path) -> PathBuf {
 fn ipset_backup(root: &Path) -> PathBuf {
     root.join("lists").join("ipset-all.txt.backup")
 }
+const WS_MODES: [&str; 4] = ["disabled", "ws-disorder", "ws-disorder2", "ws-fake"];
+
+pub fn supports_ws(root: &Path) -> bool {
+    root.join("lua/wssize-retry.lua").is_file()
+        && root.join("lua/wssize-compensate.lua").is_file()
+        && super::layout::Layout::new(root).winws().ends_with("winws2.exe")
+}
+
+pub fn ws_mode(root: &Path) -> &'static str {
+    let config = fs::read_to_string(root.join("utils/youtube_ws.enabled")).unwrap_or_default().to_ascii_lowercase();
+    let name = config.lines().rev().find_map(|line| line.strip_prefix("mode="));
+    WS_MODES.into_iter().find(|m| Some(*m) == name).unwrap_or("ws-disorder")
+}
+
+pub fn set_ws(root: &Path, mode: &str) -> Result<(), String> {
+    if !supports_ws(root) || !WS_MODES.contains(&mode) {
+        return Err("Режим YouTube WS недоступен".into());
+    }
+    fs::create_dir_all(root.join("utils"))
+        .and_then(|_| fs::write(root.join("utils/youtube_ws.enabled"), format!("mode={mode}\r\n")))
+        .map_err(|e| format!("Не удалось сохранить YouTube WS: {e}"))
+}
+
 fn game_file(root: &Path) -> PathBuf {
     root.join("utils").join("game_filter.enabled")
 }
@@ -249,6 +272,23 @@ mod tests {
         assert_eq!(game(&root).mode, GameMode::Udp);
         fs::write(game_file(&root), "all\n").unwrap();
         assert_eq!(game(&root).mode, GameMode::TcpUdp);
+    }
+
+    #[test]
+    fn ws_roundtrip() {
+        let root = temp_root("ws");
+        assert!(set_ws(&root, "disabled").is_err());
+        for file in ["bin/winws2.exe", "lua/wssize-retry.lua", "lua/wssize-compensate.lua"] {
+            let path = root.join(file);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, "").unwrap();
+        }
+        assert_eq!(ws_mode(&root), "ws-disorder");
+        for mode in WS_MODES {
+            set_ws(&root, mode).unwrap();
+            assert_eq!(ws_mode(&root), mode);
+        }
+        assert!(set_ws(&root, "unknown").is_err());
     }
 
     #[test]

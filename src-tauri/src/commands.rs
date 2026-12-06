@@ -263,6 +263,17 @@ pub async fn ipset_set(app: AppHandle, mode: IpsetMode) -> Res<()> {
 }
 
 #[tauri::command]
+pub async fn youtube_ws_set(app: AppHandle, mode: String) -> Res<()> {
+    blocking(&app, move |st| {
+        st.require_idle()?;
+        filters::set_ws(&st.require_root()?, &mode)?;
+        journal::info(format!("YouTube WS → {mode}"));
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn game_set(app: AppHandle, mode: GameMode) -> Res<()> {
     blocking(&app, move |st| {
         st.require_idle()?;
